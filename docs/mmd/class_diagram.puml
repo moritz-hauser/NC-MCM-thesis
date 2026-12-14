@@ -1,6 +1,72 @@
-@startuml
+@startuml mmd-initial-architecture
 
-abstract class Kernel
+abstract class Kernel {
+    {abstract} +compute_similarities(x: torch.Tensor, y: torch.Tensor) : torch.Tensor
+}
+
+class GaussianKernel
+
+class LaplaceKernel
+
+Kernel <|-- GaussianKernel
+Kernel <|-- LaplaceKernel
+
+
+
+class KernelFactory {
+    +fit_gaussian_with_median_heuristic(data: torch.Tensor) : GaussianKernel
+}
+
+KernelFactory ..> GaussianKernel: creates
+
+
+
+abstract class MMDEstimator {
+    -kernel : Kernel
+    +MMDEstimator(kernel: Kernel)
+    {abstract} +estimate_mmd_squared(x: torch.Tensor, y: torch.Tensor) : torch.Tensor
+}
+
+class VStatisticMMDEstimator {
+    +estimate_mmd_squared(x: torch.Tensor, y: torch.Tensor) : torch.Tensor
+}
+
+MMDEstimator <|-- VStatisticMMDEstimator
+
+
+
+class StatisticalLossTerm
+
+class DenoiserDistributionMatchingData {
+    +original_neuronal : torch.Tensor | None
+    +conditioned_neuronal : torch.Tensor
+}
+
+class MMDNeuronalLoss {
+    -estimator : MMDEstimator
+    +MMDNeuronalLoss(estimator: MMDEstimator)
+    +forward(sample: DenoiserDistributionMatchingData) : torch.Tensor
+}
+
+StatisticalLossTerm <|-- MMDNeuronalLoss
+MMDNeuronalLoss ..> DenoiserDistributionMatchingData : reads
+
+
+class MSENeuronalLoss
+
+class DenoiserTrainer
+
+class MMDDenoiserTrainer
+
+DenoiserTrainer <|-- MMDDenoiserTrainer
+
+
+MMDNeuronalLoss --> MMDEstimator: uses
+
+MMDEstimator --> Kernel: uses
+
+MMDDenoiserTrainer --> MSENeuronalLoss : uses
+MMDDenoiserTrainer --> MMDNeuronalLoss : uses
 
 
 
